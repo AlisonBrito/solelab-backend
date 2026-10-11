@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class OrderResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'status' => $this->status,
+            'total' => $this->total,
+            'created_at' => $this->created_at,
+            'items' => $this->items->map(fn($item) => [
+                'id' => $item->id,
+                'product_name' => $item->variant->product->name,
+                'size' => $item->variant->size,
+                'color' => $item->variant->color,
+                'quantity' => $item->quantity,
+                'price' => $item->price,
+            ]),
+        ];
+    }
+}
