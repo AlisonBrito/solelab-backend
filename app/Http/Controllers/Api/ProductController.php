@@ -12,6 +12,7 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $request->validate([
+            'q' => 'nullable|string|max:100',
             'brand' => 'nullable|string',
             'size' => 'nullable|string',
             'color' => 'nullable|string',
@@ -26,6 +27,27 @@ class ProductController extends Controller
         $colors = $this->csv($request, 'color');
 
         $query = Product::query()->with(['category', 'variants']);
+
+        // Busca: cada palavra precisa aparecer no nome OU na marca
+        $search = trim((string) $request->query('q', ''));
+
+        if ($search !== '') {
+            foreach (preg_split('/\s+/', $search) as $word) {
+                // Remove curingas do LIKE para o usuário não "hackear" a busca
+                $word = str_replace(['%', '_', '\\'], '', $word);
+
+                if ($word === '') {
+                    continue;
+                }
+
+                // O closure agrupa o OR entre parênteses, para ele não
+                // atrapalhar os outros filtros (que são todos AND)
+                $query->where(function ($q) use ($word) {
+                    $q->where('name', 'like', "%{$word}%")
+                        ->orWhere('brand', 'like', "%{$word}%");
+                });
+            }
+        }
 
         if ($brands) {
             $query->whereIn('brand', $brands);
