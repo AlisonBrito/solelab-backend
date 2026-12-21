@@ -51,7 +51,13 @@ class OrderController extends Controller
             foreach ($validated['items'] as $item) {
                 $variant = ProductVariant::with('product')->findOrFail($item['product_variant_id']);
 
-                if ($variant->stock < $item['quantity']) {
+                // Confere e desconta num único UPDATE: só altera se ainda houver estoque.
+                // Devolve 1 se descontou e 0 se não havia o suficiente.
+                $stockWasReserved = ProductVariant::whereKey($variant->id)
+                    ->where('stock', '>=', $item['quantity'])
+                    ->decrement('stock', $item['quantity']);
+
+                if ($stockWasReserved === 0) {
                     throw ValidationException::withMessages([
                         'items' => ["Estoque insuficiente para {$variant->product->name} (tamanho {$variant->size})."],
                     ]);
@@ -64,8 +70,6 @@ class OrderController extends Controller
                     'quantity' => $item['quantity'],
                     'price' => $price,
                 ]);
-
-                $variant->decrement('stock', $item['quantity']);
 
                 $total += $price * $item['quantity'];
             }
