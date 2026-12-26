@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // A API não tem tela de login: sem token, responde 401 em vez de redirecionar.
         $middleware->redirectGuestsTo(fn () => null);
+
+        // Em produção a API fica atrás do servidor do Render, que recebe o HTTPS e repassa.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

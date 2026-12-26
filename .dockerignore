@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+.claude
+.mcp.json
+node_modules
+vendor
+tests
+database/*.sqlite*
+bootstrap/cache/*.php
