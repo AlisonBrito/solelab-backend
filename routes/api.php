@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/filters', [FilterController::class, 'index']);
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 // Pública de propósito: quem chama é o Mercado Pago, e a assinatura faz o papel do login.
 Route::post('/webhooks/mercadopago', MercadoPagoWebhookController::class);

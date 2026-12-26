@@ -46,6 +46,7 @@ sequenceDiagram
 - **Avisos repetidos não têm efeito**, porque o pedido só muda de status se ainda estiver pendente.
 - **Pedidos não pagos são cancelados** por um comando agendado, que devolve os itens ao estoque. Se um pagamento chegar depois do cancelamento, a API pede o estorno.
 - **Cada cliente só vê os próprios pedidos.**
+- **Tentativas de login limitadas** a 5 por minuto para cada conta e origem, para dificultar a descoberta de senhas.
 - **CORS restrito** ao endereço do site.
 
 ## Rotas
@@ -99,13 +100,13 @@ Para testar o pagamento, preencha no `.env` o `MERCADOPAGO_ACCESS_TOKEN` e o `ME
 php artisan test
 ```
 
-Cobrem a disputa pelo estoque, a criação do pagamento, a assinatura e as regras do webhook, o cancelamento automático, a busca, o CORS e as mensagens em português.
+Cobrem a disputa pelo estoque, o limite de tentativas de login, a criação do pagamento, a assinatura e as regras do webhook, o cancelamento automático, a busca, o CORS e as mensagens em português.
 
 ## Limitações conhecidas
 
 - O cancelamento automático só roda com a API acordada.
 - A busca não ignora acentos: `tenis` não encontra `tênis`.
-- O login ainda não limita o número de tentativas, e os tokens não expiram sozinhos.
+- Os tokens de login não expiram sozinhos.
 - Não há painel administrativo: o catálogo é criado por um seeder.
 
 ## Autor
