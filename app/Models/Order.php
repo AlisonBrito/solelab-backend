@@ -35,6 +35,20 @@ class Order extends Model
     }
 
     /**
+     * Marca como pago somente se ainda estiver pendente. Avisos repetidos não têm efeito.
+     */
+    public function markAsPaidIfPending(): bool
+    {
+        $updatedRows = static::whereKey($this->getKey())
+            ->where('status', 'pending')
+            ->update(['status' => 'paid']);
+
+        $this->refresh();
+
+        return $updatedRows === 1;
+    }
+
+    /**
      * Cancela o pedido e devolve os itens ao estoque, somente se ele ainda estiver pendente.
      *
      * O status é conferido no próprio UPDATE, e não no objeto em memória, que pode estar

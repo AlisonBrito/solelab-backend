@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -26,15 +27,9 @@ class MercadoPago
 
         $returnUrl = rtrim(config('app.frontend_url'), '/')."/orders/{$order->id}";
 
-        $response = Http::baseUrl('https://api.mercadopago.com')
-            ->withToken(config('services.mercadopago.access_token'))
-            // A mesma chave vale para as repetições abaixo, então repetir não cria outra cobrança.
+        $response = $this->client()
+            // A mesma chave vale para as novas tentativas automáticas, então repetir não cria outra cobrança.
             ->withHeaders(['X-Idempotency-Key' => (string) Str::uuid()])
-            ->acceptJson()
-            ->connectTimeout(3)
-            ->timeout(10)
-            ->retry([200, 500], 0, fn (Throwable $exception): bool => $exception instanceof ConnectionException
-                || ($exception instanceof RequestException && $exception->response->serverError()))
             ->post('/v1/orders', [
                 'type' => 'online',
                 'processing_mode' => 'manual',
@@ -65,6 +60,72 @@ class MercadoPago
             'id' => $response->json('id'),
             'checkout_url' => $response->json('checkout_url'),
         ];
+    }
+
+    /**
+     * Consulta a situação atual da cobrança.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws ConnectionException
+     * @throws RequestException
+     */
+    public function getOrder(string $mercadoPagoOrderId): array
+    {
+        return $this->client()->get("/v1/orders/{$mercadoPagoOrderId}")->throw()->json();
+    }
+
+    /**
+     * Devolve o valor total ao cliente.
+     *
+     * @throws ConnectionException
+     * @throws RequestException
+     */
+    public function refundOrder(string $mercadoPagoOrderId): void
+    {
+        $this->client()
+            // Chave fixa por cobrança: avisos repetidos não geram dois estornos.
+            ->withHeaders(['X-Idempotency-Key' => "refund-{$mercadoPagoOrderId}"])
+            ->send('POST', "/v1/orders/{$mercadoPagoOrderId}/refund")
+            ->throw();
+    }
+
+    /**
+     * Confere se o aviso veio mesmo do Mercado Pago.
+     *
+     * Só ele e nós temos a assinatura secreta. Refazemos a conta (HMAC) com os dados
+     * recebidos: se o resultado for igual ao que veio no cabeçalho, o aviso é legítimo.
+     */
+    public function hasValidSignature(string $mercadoPagoOrderId, string $requestId, string $signatureHeader): bool
+    {
+        $secret = (string) config('services.mercadopago.webhook_secret');
+
+        // Cabeçalho no formato "ts=1742505638683,v1=ced36ab6..."
+        parse_str(str_replace(',', '&', str_replace(' ', '', $signatureHeader)), $signature);
+
+        $timestamp = $signature['ts'] ?? null;
+        $receivedHash = $signature['v1'] ?? null;
+
+        if ($secret === '' || $mercadoPagoOrderId === '' || ! is_string($timestamp) || ! is_string($receivedHash)) {
+            return false;
+        }
+
+        $manifest = 'id:'.strtolower($mercadoPagoOrderId).';'
+            .($requestId === '' ? '' : "request-id:{$requestId};")
+            ."ts:{$timestamp};";
+
+        return hash_equals(hash_hmac('sha256', $manifest, $secret), $receivedHash);
+    }
+
+    private function client(): PendingRequest
+    {
+        return Http::baseUrl('https://api.mercadopago.com')
+            ->withToken(config('services.mercadopago.access_token'))
+            ->acceptJson()
+            ->connectTimeout(3)
+            ->timeout(8)
+            ->retry([300], 0, fn (Throwable $exception): bool => $exception instanceof ConnectionException
+                || ($exception instanceof RequestException && $exception->response->serverError()));
     }
 
     /**
