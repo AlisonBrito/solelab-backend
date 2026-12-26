@@ -14,3 +14,8 @@ it('finds products no matter how the search is capitalized', function (string $s
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $wanted->id);
 })->with(['nike', 'NIKE', 'air force', 'nike AIR']);
+
+it('always asks the database for the sizes in a fixed order', function () {
+    // No SQLite a ordem sai certa mesmo sem ORDER BY, então o teste confere a própria consulta.
+    expect((new Product)->variants()->toSql())->toContain('order by "id" asc');
+});

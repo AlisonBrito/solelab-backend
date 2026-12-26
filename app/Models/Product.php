@@ -20,6 +20,7 @@ class Product extends Model
 
     public function variants(): HasMany
     {
-        return $this->hasMany(ProductVariant::class);
+        // O PostgreSQL não garante ordem sem ORDER BY: um tamanho vendido iria para o fim da lista.
+        return $this->hasMany(ProductVariant::class)->orderBy('id');
     }
 }
