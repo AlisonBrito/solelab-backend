@@ -22,7 +22,17 @@ class Order extends Model
 
     use HasFactory;
 
-    protected $fillable = ['user_id', 'status', 'total'];
+    protected $fillable = ['user_id', 'status', 'total', 'mercado_pago_order_id', 'checkout_url'];
+
+    /**
+     * Minutos inteiros que restam para pagar, contados desde a criação do pedido.
+     */
+    public function minutesLeftToPay(): int
+    {
+        $deadline = $this->created_at->copy()->addMinutes(config('orders.payment_timeout_minutes'));
+
+        return max(0, (int) floor(now()->diffInMinutes($deadline)));
+    }
 
     /**
      * Cancela o pedido e devolve os itens ao estoque, somente se ele ainda estiver pendente.

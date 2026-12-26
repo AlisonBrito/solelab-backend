@@ -17,4 +17,16 @@ return [
 
     'pending_timeout_minutes' => (int) env('ORDER_PENDING_TIMEOUT_MINUTES', 60),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Prazo do link de pagamento (em minutos)
+    |--------------------------------------------------------------------------
+    |
+    | Contado desde a criação do pedido. Precisa ser MENOR que o prazo acima:
+    | a diferença é a folga para o Mercado Pago avisar um pagamento de última hora.
+    |
+    */
+
+    'payment_timeout_minutes' => (int) env('ORDER_PAYMENT_TIMEOUT_MINUTES', 50),
+
 ];
