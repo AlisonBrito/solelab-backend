@@ -43,8 +43,8 @@ class ProductController extends Controller
                 // O closure agrupa o OR entre parênteses, para ele não
                 // atrapalhar os outros filtros (que são todos AND)
                 $query->where(function ($q) use ($word) {
-                    $q->where('name', 'like', "%{$word}%")
-                        ->orWhere('brand', 'like', "%{$word}%");
+                    $q->whereLike('name', "%{$word}%")
+                        ->orWhereLike('brand', "%{$word}%");
                 });
             }
         }
